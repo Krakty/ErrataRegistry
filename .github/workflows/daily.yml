@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+name: Daily development report
+on:
+  schedule:
+    - cron: '17 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  report:
+    if: github.repository == 'Krakty/ErrataRegistry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Compare public integration branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 report.py
+      - name: Publish new report when the baseline changes
+        run: |
+          if git diff --quiet -- reports/heads.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/heads.json reports/*.md
+          git commit -s -m "reports: Record integration changes for $(date -u +%F)"
+          git push origin HEAD:refs/heads/main
